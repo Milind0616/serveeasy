@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs'
 import { database } from '../config/database.js'
 import { createAuthToken } from '../config/auth.js'
-import { findProviderProfileByUserId, insertProviderProfile } from '../models/providerProfileModel.js'
+import { ensureServiceCategory, findProviderProfileByUserId, insertProviderProfile } from '../models/providerProfileModel.js'
+import { insertProviderService } from '../models/providerDashboardModel.js'
 import { findUserByEmail, findUserById, insertUser, toPublicUser } from '../models/userModel.js'
 import { httpError } from '../utils/httpError.js'
 import { validateLogin, validateRegistration } from '../utils/validation.js'
@@ -24,7 +25,8 @@ export async function register(req, res) {
     })
 
     if (registration.role === 'provider') {
-      await insertProviderProfile(connection, {
+      const category = await ensureServiceCategory(connection, registration.serviceCategories[0])
+      const providerId = await insertProviderProfile(connection, {
         userId,
         description: registration.description,
         experience: registration.experience,
@@ -34,6 +36,18 @@ export async function register(req, res) {
         pricing: registration.pricing,
         profileImage: registration.profileImage,
       })
+      if (category) {
+        for (const serviceName of registration.servicesOffered) {
+          await insertProviderService(connection, providerId, {
+            categoryId: category.id,
+            name: serviceName,
+            description: registration.description,
+            price: registration.pricing.amount,
+            pricingType: 'starting_from',
+            isActive: true,
+          })
+        }
+      }
     }
 
     await connection.commit()

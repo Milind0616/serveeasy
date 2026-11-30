@@ -560,6 +560,7 @@ export function ProviderRegisterPage() {
     address: '',
     city: '',
     serviceCategory: '',
+    customServiceCategory: '',
     servicesOffered: '',
     experience: '',
     description: '',
@@ -582,7 +583,13 @@ export function ProviderRegisterPage() {
   if (!loading && user?.role === 'admin') return <Navigate to="/admin/dashboard" replace />
 
   function update(event) {
-    setValues((current) => ({ ...current, [event.target.name]: event.target.value }))
+    setValues((current) => ({
+      ...current,
+      [event.target.name]: event.target.value,
+      ...(event.target.name === 'serviceCategory' && event.target.value !== 'Other'
+        ? { customServiceCategory: '' }
+        : {}),
+    }))
     setError('')
   }
 
@@ -632,6 +639,19 @@ export function ProviderRegisterPage() {
                 {categories.map((category) => <option value={category.name} key={category.id}>{category.name}</option>)}
               </select>
             </label>
+            {values.serviceCategory === 'Other' && (
+              <label className="field">
+                <span>Custom service category</span>
+                <input
+                  name="customServiceCategory"
+                  value={values.customServiceCategory}
+                  onChange={update}
+                  maxLength="100"
+                  placeholder="For example: Pest Control"
+                  required
+                />
+              </label>
+            )}
             <label className="field"><span>Years of experience</span><input name="experience" type="number" min="0" max="70" value={values.experience} onChange={update} required /></label>
             <label className="field">
               <span>Services offered <small>(comma or line separated)</small></span>

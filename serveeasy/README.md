@@ -75,6 +75,60 @@ npm --prefix frontend run dev
 
 Open the Vite URL printed in the frontend terminal (normally `http://localhost:5173`). Vite proxies `/api` requests to the Express server on port 5000.
 
+## Deploy separately (Vercel + Render)
+
+The frontend and API are deployed as separate services. The API also needs a reachable MySQL 8 database. A hosted Railway MySQL service is one option; any MySQL provider that allows connections from Render can be used. Keep the database and API in nearby regions when possible, and use the database provider's public connection endpoint because Render cannot use another provider's private network. Do not put database credentials in Vercel or frontend variables.
+
+### 1. Create the production database
+
+Create a MySQL 8 database with your chosen provider. Record its host, port, database name, username, and password. The database user must be allowed to create and alter tables because the API initializes its schema at startup. Restrict database access to the API host where the provider supports it.
+
+### 2. Deploy the API on Render
+
+Create a **Web Service** from the Git repository with these settings:
+
+- Root Directory: `serveeasy/backend`
+- Build Command: `npm ci`
+- Start Command: `npm start`
+- Health Check Path: `/api/health`
+
+Add these environment variables to the Render service:
+
+| Variable | Value |
+| --- | --- |
+| `MYSQL_HOST` | Host from your MySQL provider |
+| `MYSQL_PORT` | Port from your MySQL provider (usually `3306`) |
+| `MYSQL_DATABASE` | Production database name |
+| `MYSQL_USER` | Database username |
+| `MYSQL_PASSWORD` | Database password |
+| `JWT_SECRET` | A private random secret of at least 32 bytes |
+| `FRONTEND_URL` | Your Vercel production URL; set after deploying the frontend |
+
+You can generate a JWT secret locally with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`. Set the secret as a Render environment variable; do not commit it. Render supplies `PORT` automatically. The API creates its tables and standard categories when it connects to the database.
+
+### 3. Deploy the frontend on Vercel
+
+Import the same Git repository as a Vercel project and set:
+
+- Root Directory: `serveeasy/frontend`
+- Framework Preset: Vite
+- Build Command: `npm run build`
+- Output Directory: `dist`
+
+Add this Vercel environment variable for the Production environment:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://<your-render-service>.onrender.com/api` |
+
+Replace the example hostname with the Render service URL. This value is included in the frontend build, so redeploy the frontend after changing it. The `vercel.json` rewrite lets React Router serve nested routes on direct navigation and refresh.
+
+### 4. Connect and verify the services
+
+Copy the Vercel production URL (without a trailing slash) into Render's `FRONTEND_URL`, then redeploy the API. Open `https://<your-render-service>.onrender.com/api/health`; it should return `{"status":"ok","database":"connected"}`. Then open the Vercel URL and test registration, login, and API-backed pages.
+
+For administrator access, run the one-time `npm run seed:admin` command from the backend using the production database settings and temporary `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD` values. Remove those temporary values afterward. Never create an administrator through public registration.
+
 ## Authentication configuration
 
 Set `JWT_SECRET` in `backend/.env` to a private random value of at least 32 bytes. A random secret has already been added to the local ignored `.env` for this workspace. Do not commit it. For another local environment, PowerShell can generate one with:
