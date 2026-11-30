@@ -1,5 +1,5 @@
 export async function insertProviderProfile(connection, profile) {
-  await connection.execute(
+  const [result] = await connection.execute(
     `INSERT INTO provider_profiles
       (user_id, description, experience_years, service_categories, services_offered,
        service_area, pricing, profile_image, availability)
@@ -16,6 +16,19 @@ export async function insertProviderProfile(connection, profile) {
       JSON.stringify({}),
     ],
   )
+  return result.insertId
+}
+
+export async function ensureServiceCategory(connection, name) {
+  await connection.execute(
+    'INSERT IGNORE INTO service_categories (category_name, is_active) VALUES (?, 1)',
+    [name],
+  )
+  const [rows] = await connection.execute(
+    'SELECT category_id AS id, category_name AS name FROM service_categories WHERE category_name = ? AND is_active = 1 LIMIT 1',
+    [name],
+  )
+  return rows[0] ?? null
 }
 
 export async function findProviderProfileByUserId(connection, userId) {

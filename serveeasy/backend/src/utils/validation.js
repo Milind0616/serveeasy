@@ -62,6 +62,12 @@ export function validateRegistration(body) {
     const city = requiredText(body.city, 'City', 100)
     const address = requiredText(body.address, 'Address', 255)
     const serviceCategory = requiredText(body.serviceCategory, 'Service category', 100)
+    const customServiceCategory = body.customServiceCategory
+      ? requiredText(body.customServiceCategory, 'Custom service category', 100)
+      : null
+    if (serviceCategory.toLowerCase() === 'other' && !customServiceCategory) {
+      throw httpError(400, 'Custom service category is required when category is Other.')
+    }
     const description = requiredText(body.description, 'Description', 2000)
     const servicesOffered = body.servicesOffered
     const experience = body.experience
@@ -98,7 +104,7 @@ export function validateRegistration(body) {
       pincode: null,
       description,
       experience,
-      serviceCategories: [serviceCategory],
+      serviceCategories: [customServiceCategory || serviceCategory],
       servicesOffered: normalizedServices,
       serviceArea: city,
       pricing: { amount: servicePricing, currency: 'INR', pricingType: 'starting_at' },
