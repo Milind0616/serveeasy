@@ -56,7 +56,7 @@ function fieldError(error) {
   return <p className="form-error" role="alert">{error}</p>
 }
 
-export function CustomerOnly({ children }) {
+export function BookingUserOnly({ children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
 
@@ -66,7 +66,7 @@ export function CustomerOnly({ children }) {
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
-  if (user.role !== 'customer') {
+  if (!['customer', 'provider'].includes(user.role)) {
     return <Navigate to="/" replace />
   }
   return children
@@ -106,11 +106,9 @@ export function LoginPage() {
       const returnPath = returnLocation
         ? `${returnLocation.pathname || ''}${returnLocation.search || ''}${returnLocation.hash || ''}`
         : ''
-      const destination = data.user.role === 'provider'
-        ? '/provider/dashboard'
-        : data.user.role === 'admin'
-          ? '/admin/dashboard'
-        : returnPath || '/my-bookings'
+      const destination = data.user.role === 'admin'
+        ? '/admin/dashboard'
+        : returnPath || (data.user.role === 'provider' ? '/provider/dashboard' : '/my-bookings')
       navigate(destination, { replace: true })
     } catch (requestError) {
       setError(getErrorMessage(requestError))
@@ -512,7 +510,7 @@ export function MyBookingsPage() {
     <main className="page-main">
       <section className="page-banner">
         <div className="container">
-          <p className="eyebrow eyebrow-light">Customer dashboard</p>
+          <p className="eyebrow eyebrow-light">Your bookings</p>
           <h1>My bookings</h1>
           <p>Review requests, appointments, and your booking history.</p>
         </div>

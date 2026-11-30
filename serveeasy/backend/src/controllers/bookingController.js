@@ -129,6 +129,9 @@ export async function createBooking(req, res) {
     if (!service) {
       throw httpError(404, 'This service is no longer available for booking.')
     }
+    if (Number(service.providerUserId) === Number(req.user.id)) {
+      throw httpError(403, 'You cannot book a service from your own provider profile.')
+    }
 
     const [providerLocks] = await connection.execute(
       `SELECT provider_id FROM provider_profiles

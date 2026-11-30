@@ -11,13 +11,13 @@ import { authenticate } from '../middleware/authenticate.js'
 import { authorize } from '../middleware/authorize.js'
 
 const router = Router()
-const customerOnly = [authenticate, authorize('customer')]
+const bookingUserOnly = [authenticate, authorize('customer', 'provider')]
 
 router.get('/providers/:id/availability', getProviderAvailability)
-router.post('/bookings', ...customerOnly, createBooking)
-router.get('/bookings/my', ...customerOnly, getMyBookings)
-router.get('/bookings/:id', ...customerOnly, getMyBookingById)
-router.patch('/bookings/:id/cancel', ...customerOnly, cancelMyBooking)
-router.post('/bookings/:id/review', ...customerOnly, createBookingReview)
+router.post('/bookings', ...bookingUserOnly, createBooking)
+router.get('/bookings/my', ...bookingUserOnly, getMyBookings)
+router.get('/bookings/:id', ...bookingUserOnly, getMyBookingById)
+router.patch('/bookings/:id/cancel', ...bookingUserOnly, cancelMyBooking)
+router.post('/bookings/:id/review', ...bookingUserOnly, createBookingReview)
 
 export default router

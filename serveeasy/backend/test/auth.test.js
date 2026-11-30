@@ -152,3 +152,14 @@ test('authorization middleware rejects missing users and disallowed roles', () =
   assert.equal(nextCalled, false)
   assert.equal(responses[1].statusCode, 401)
 })
+
+test('authorization middleware allows providers to use customer booking access', () => {
+  const middleware = authorize('customer', 'provider')
+  let nextCalled = false
+
+  middleware({ user: { role: 'provider' } }, {}, () => {
+    nextCalled = true
+  })
+
+  assert.equal(nextCalled, true)
+})

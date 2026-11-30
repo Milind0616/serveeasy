@@ -68,6 +68,16 @@ async function initializeSchema() {
     ) ENGINE=InnoDB
   `)
 
+  await ensureProviderProfileColumn('service_categories', 'JSON NULL')
+  await ensureProviderProfileColumn('services_offered', 'JSON NULL')
+  await ensureProviderProfileColumn('service_area', 'VARCHAR(100) NULL')
+  await ensureProviderProfileColumn('pricing', 'JSON NULL')
+  await ensureProviderProfileColumn('availability', 'JSON NULL')
+  await ensureProviderProfileColumn(
+    'updated_at',
+    'TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
+  )
+
   await database.query(`
     CREATE TABLE IF NOT EXISTS service_categories (
       category_id INT NOT NULL AUTO_INCREMENT,
@@ -229,71 +239,61 @@ async function initializeSchema() {
         }
       }
     }
-
-    const [providersToMigrate] = await database.query(`
-      SELECT pp.provider_id, pp.services_offered, pp.pricing, pp.service_categories
-      FROM provider_profiles pp
-      INNER JOIN users u ON u.user_id = pp.user_id
-      LEFT JOIN services s ON s.provider_id = pp.provider_id AND s.is_active = 1
-      WHERE pp.verification_status = 'approved' AND u.is_active = 1
-      GROUP BY pp.provider_id
-      HAVING COUNT(s.service_id) = 0
-    `)
-    for (const provider of providersToMigrate) {
-      let offered = []
-      let categories = []
-      let pricing = {}
-      try {
-        offered = typeof provider.services_offered === 'string'
-          ? JSON.parse(provider.services_offered)
-          : provider.services_offered
-        categories = typeof provider.service_categories === 'string'
-          ? JSON.parse(provider.service_categories)
-          : provider.service_categories
-        pricing = typeof provider.pricing === 'string'
-          ? JSON.parse(provider.pricing)
-          : provider.pricing
-      } catch {
-        offered = []
-      }
-      const categoryName = Array.isArray(categories) && categories[0]
-        ? String(categories[0]).trim()
-        : ''
-      if (!categoryName || !Array.isArray(offered) || offered.length === 0) continue
-
-      await database.execute(
-        'INSERT IGNORE INTO service_categories (category_name, is_active) VALUES (?, 1)',
-        [categoryName],
-      )
-      const [categoryRows] = await database.execute(
-        'SELECT category_id FROM service_categories WHERE category_name = ? AND is_active = 1 LIMIT 1',
-        [categoryName],
-      )
-      if (categoryRows.length === 0) continue
-
-      const amount = Number(pricing?.amount)
-      const price = Number.isFinite(amount) ? amount : 0
-      for (const offeredName of offered) {
-        if (typeof offeredName !== 'string' || !offeredName.trim()) continue
-        await database.execute(
-          `INSERT INTO services
-            (provider_id, category_id, service_name, description, price, pricing_type, is_active)
-           VALUES (?, ?, ?, NULL, ?, 'starting_from', 1)`,
-          [provider.provider_id, categoryRows[0].category_id, offeredName.trim(), price],
-        )
-      }
-    }
   }
 
-  await ensureProviderProfileColumn('service_categories', 'JSON NULL')
-  await ensureProviderProfileColumn('services_offered', 'JSON NULL')
-  await ensureProviderProfileColumn('service_area', 'VARCHAR(100) NULL')
-  await ensureProviderProfileColumn('pricing', 'JSON NULL')
-  await ensureProviderProfileColumn('availability', 'JSON NULL')
-  await ensureProviderProfileColumn(
-    'updated_at',
-    'TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
-  )
+  const [providersToMigrate] = await database.query(`
+    SELECT pp.provider_id, pp.services_offered, pp.pricing, pp.service_categories
+    FROM provider_profiles pp
+    INNER JOIN users u ON u.user_id = pp.user_id
+    LEFT JOIN services s ON s.provider_id = pp.provider_id AND s.is_active = 1
+    WHERE pp.verification_status = 'approved' AND u.is_active = 1
+    GROUP BY pp.provider_id
+    HAVING COUNT(s.service_id) = 0
+  `)
+  for (const provider of providersToMigrate) {
+    let offered = []
+    let categories = []
+    let pricing = {}
+    try {
+      offered = typeof provider.services_offered === 'string'
+        ? JSON.parse(provider.services_offered)
+        : provider.services_offered
+      categories = typeof provider.service_categories === 'string'
+        ? JSON.parse(provider.service_categories)
+        : provider.service_categories
+      pricing = typeof provider.pricing === 'string'
+        ? JSON.parse(provider.pricing)
+        : provider.pricing
+    } catch {
+      offered = []
+    }
+    const categoryName = Array.isArray(categories) && categories[0]
+      ? String(categories[0]).trim()
+      : ''
+    if (!categoryName || !Array.isArray(offered) || offered.length === 0) continue
+
+    await database.execute(
+      'INSERT IGNORE INTO service_categories (category_name, is_active) VALUES (?, 1)',
+      [categoryName],
+    )
+    const [categoryRows] = await database.execute(
+      'SELECT category_id FROM service_categories WHERE category_name = ? AND is_active = 1 LIMIT 1',
+      [categoryName],
+    )
+    if (categoryRows.length === 0) continue
+
+    const amount = Number(pricing?.amount)
+    const price = Number.isFinite(amount) ? amount : 0
+    for (const offeredName of offered) {
+      if (typeof offeredName !== 'string' || !offeredName.trim()) continue
+      await database.execute(
+        `INSERT INTO services
+          (provider_id, category_id, service_name, description, price, pricing_type, is_active)
+         VALUES (?, ?, ?, NULL, ?, 'starting_from', 1)`,
+        [provider.provider_id, categoryRows[0].category_id, offeredName.trim(), price],
+      )
+    }
+  }
 }
 
 async function ensureProviderProfileColumn(columnName, definition) {

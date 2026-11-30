@@ -12,7 +12,7 @@ import {
 import { AuthProvider, useAuth } from './context/AuthContext'
 import {
   BookingDetailPage,
-  CustomerOnly,
+  BookingUserOnly,
   LoginPage,
   MyBookingsPage,
   NewBookingPage,
@@ -56,9 +56,9 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/register/provider" element={<ProviderRegisterPage />} />
-            <Route path="/bookings/new" element={<CustomerOnly><NewBookingPage /></CustomerOnly>} />
-            <Route path="/my-bookings" element={<CustomerOnly><MyBookingsPage /></CustomerOnly>} />
-            <Route path="/bookings/:id" element={<CustomerOnly><BookingDetailPage /></CustomerOnly>} />
+            <Route path="/bookings/new" element={<BookingUserOnly><NewBookingPage /></BookingUserOnly>} />
+            <Route path="/my-bookings" element={<BookingUserOnly><MyBookingsPage /></BookingUserOnly>} />
+            <Route path="/bookings/:id" element={<BookingUserOnly><BookingDetailPage /></BookingUserOnly>} />
             <Route path="/notifications" element={<NotificationOnly><NotificationsPage /></NotificationOnly>} />
             <Route path="/provider" element={<ProviderOnly><ProviderLayout /></ProviderOnly>}>
               <Route path="dashboard" element={<ProviderDashboardHome />} />
@@ -106,6 +106,7 @@ function Header() {
           <Link to="/contact">Contact</Link>
         </nav>
         <div className="header-account">
+          {user && <span className="header-user-name" title={user.name}>Hi, {user.name}</span>}
           {user?.role === 'customer' ? (
             <>
               <Link className="header-account-link" to="/my-bookings">My bookings</Link>
@@ -115,6 +116,7 @@ function Header() {
           ) : user?.role === 'provider' ? (
             <>
               <Link className="header-account-link" to="/provider/dashboard">Provider dashboard</Link>
+              <Link className="header-account-link" to="/my-bookings">My bookings</Link>
               <NotificationLink userId={user.id} pathname={location.pathname} />
               <button className="button button-small button-secondary" type="button" onClick={logout}>Sign out</button>
             </>

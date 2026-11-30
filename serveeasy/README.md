@@ -75,6 +75,45 @@ npm --prefix frontend run dev
 
 Open the Vite URL printed in the frontend terminal (normally `http://localhost:5173`). Vite proxies `/api` requests to the Express server on port 5000.
 
+## Deploy to Vercel and Railway
+
+This project deploys as a static Vite frontend on Vercel, an Express API on Railway, and a MySQL database in the same Railway project.
+
+### Deploy the API and database
+
+1. Push the repository to GitHub and create a Railway project from it.
+2. Add a MySQL service to the Railway project. Keep the database private; the API can connect to it over Railway's private network.
+3. Add a service for the same repository and set its root directory to `/serveeasy/backend`. Use `npm start` as its start command.
+4. Add these variables to the API service. Replace `MySQL` with the exact Railway MySQL service name if it differs:
+
+   ```text
+   MYSQL_HOST=${{MySQL.MYSQLHOST}}
+   MYSQL_PORT=${{MySQL.MYSQLPORT}}
+   MYSQL_USER=${{MySQL.MYSQLUSER}}
+   MYSQL_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+   MYSQL_DATABASE=${{MySQL.MYSQLDATABASE}}
+   JWT_SECRET=<a private random value of at least 32 characters>
+   FRONTEND_URL=https://<your-vercel-production-domain>
+   ```
+
+   Railway supplies `PORT` automatically. Generate a JWT secret locally with the command in [Authentication configuration](#authentication-configuration); do not commit it.
+5. Generate a public domain for the API service in its Railway networking settings. After deployment, verify `https://<railway-domain>/api/health` reports a connected database.
+
+### Deploy the frontend
+
+1. Import the GitHub repository into Vercel and set the project root directory to `serveeasy/frontend`.
+2. Use `npm run build` as the build command and `dist` as the output directory.
+3. Add the production environment variable `VITE_API_URL=https://<railway-domain>/api`, then deploy.
+4. Set the API service's `FRONTEND_URL` to the stable production domain assigned by Vercel (or your custom domain), then redeploy the API. The API allows this origin through CORS.
+
+Vite embeds `VITE_API_URL` at build time, so redeploy the frontend after changing it. The Vercel preview domain is a different origin; preview deployments will need to be added to the API's allowed origins if you want to test them.
+
+### Create the first administrator
+
+Set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and a strong `ADMIN_PASSWORD` as temporary API-service variables, then run `npm run seed:admin` once from the Railway API service environment. Remove the `ADMIN_PASSWORD` variable afterward. The seed command refuses to overwrite an existing account.
+
+Keep all database credentials, JWT secrets, and administrator credentials in the hosting providers' secret-variable settings. Never put them in Vercel's `VITE_` variables or commit a `.env` file.
+
 ## Authentication configuration
 
 Set `JWT_SECRET` in `backend/.env` to a private random value of at least 32 bytes. A random secret has already been added to the local ignored `.env` for this workspace. Do not commit it. For another local environment, PowerShell can generate one with:

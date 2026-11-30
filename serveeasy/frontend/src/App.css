@@ -902,6 +902,16 @@
   gap: 14px;
 }
 
+.header-user-name {
+  max-width: 180px;
+  overflow: hidden;
+  color: #1e3a5f;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .header-account-link {
   color: #1e3a5f;
   font-size: 0.9rem;
@@ -1441,6 +1451,11 @@
 
   .header-account {
     gap: 8px;
+  }
+
+  .header-user-name {
+    max-width: 110px;
+    font-size: 0.78rem;
   }
 
   .header-account-link {
