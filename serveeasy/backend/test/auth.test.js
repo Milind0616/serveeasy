@@ -51,6 +51,37 @@ test('provider registration validates and maps provider profile fields', () => {
   assert.equal(registration.pricing.amount, 500)
 })
 
+test('provider registration requires and maps a custom category for Other', () => {
+  const registration = validateRegistration({
+    ...validCustomer,
+    role: 'provider',
+    address: '34 Oak Avenue',
+    city: 'Springfield',
+    serviceCategory: 'Other',
+    customServiceCategory: '  Pest Control ',
+    servicesOffered: ['General pest treatment'],
+    experience: 3,
+    description: 'Pest-control services.',
+    servicePricing: 700,
+  })
+
+  assert.deepEqual(registration.serviceCategories, ['Pest Control'])
+  assert.throws(
+    () => validateRegistration({
+      ...validCustomer,
+      role: 'provider',
+      address: '34 Oak Avenue',
+      city: 'Springfield',
+      serviceCategory: 'Other',
+      servicesOffered: ['General pest treatment'],
+      experience: 3,
+      description: 'Pest-control services.',
+      servicePricing: 700,
+    }),
+    { statusCode: 400 },
+  )
+})
+
 test('registration rejects public admin role and mismatched confirmation', () => {
   assert.throws(
     () => validateRegistration({ ...validCustomer, role: 'admin' }),

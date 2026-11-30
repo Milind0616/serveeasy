@@ -102,11 +102,15 @@ export function LoginPage() {
     try {
       const { data } = await api.post('/auth/login', values)
       acceptAuthentication(data)
+      const returnLocation = location.state?.from
+      const returnPath = returnLocation
+        ? `${returnLocation.pathname || ''}${returnLocation.search || ''}${returnLocation.hash || ''}`
+        : ''
       const destination = data.user.role === 'provider'
         ? '/provider/dashboard'
         : data.user.role === 'admin'
           ? '/admin/dashboard'
-        : location.state?.from?.pathname || '/my-bookings'
+        : returnPath || '/my-bookings'
       navigate(destination, { replace: true })
     } catch (requestError) {
       setError(getErrorMessage(requestError))

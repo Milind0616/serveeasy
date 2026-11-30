@@ -74,9 +74,9 @@ function buildCatalogFilters(query, options = {}) {
     throw httpError(400, 'Minimum price cannot exceed maximum price.')
   }
   if (search) {
-    conditions.push('(s.service_name LIKE ? OR s.description LIKE ? OR u.full_name LIKE ?)')
+    conditions.push('(s.service_name LIKE ? OR s.description LIKE ? OR u.full_name LIKE ? OR u.city LIKE ?)')
     const pattern = `%${search}%`
-    values.push(pattern, pattern, pattern)
+    values.push(pattern, pattern, pattern, pattern)
   }
   if (city) {
     conditions.push('u.city LIKE ?')
